@@ -4,7 +4,7 @@ DAG ежедневной загрузки тикетов Zammad и пересч�
 1. load_daily_tickets — вызывает zammad-service (FastAPI), который выгружает
    тикеты, обновлённые вчера, в zammad.tickets_updates (идемпотентно).
 2. refresh_report — пересчитывает отчётные метрики и материализует их
-   в таблицу reps.zammad_report (полное обновление одной транзакцией).
+   в таблицу reps.zammad_tickets_dashboard (полное обновление одной транзакцией).
 
 Требуются подключения Airflow:
   zammad_service (http)   — например http://localhost:8001
@@ -37,21 +37,21 @@ REPORT_SQL = (Path(__file__).parent / "zammad_report.sql").read_text(encoding="u
 
 REFRESH_REPORT_SQL = f"""
 CREATE SCHEMA IF NOT EXISTS reps;
-DROP TABLE IF EXISTS reps.zammad_report;
-CREATE TABLE reps.zammad_report AS
+DROP TABLE IF EXISTS reps.zammad_tickets_dashboard;
+CREATE TABLE reps.zammad_tickets_dashboard AS
 {REPORT_SQL}
 """
 
 
 def refresh_report() -> None:
-    """Полный пересчёт reps.zammad_report: DROP + CREATE AS одной транзакцией."""
+    """Полный пересчёт reps.zammad_tickets_dashboard: DROP + CREATE AS одной транзакцией."""
     hook = PostgresHook(postgres_conn_id=DWH_CONN_ID)
     hook.run(REFRESH_REPORT_SQL)
 
 
 with DAG(
     dag_id="zammad_metrics",
-    description="Выгрузка тикетов Zammad за вчера + пересчёт reps.zammad_report",
+    description="Выгрузка тикетов Zammad за вчера + пересчёт reps.zammad_tickets_dashboard",
     schedule="30 6 * * *",
     start_date=datetime(2025, 1, 1),
     catchup=False,
