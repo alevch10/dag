@@ -1,17 +1,30 @@
 -- Выгружаем все тикеты.
--- Если у тикета есть более свежий update, подтягиваем его из tickets_updates
-with uniontickets as (
+-- Из tickets_updates берём только последнюю версию каждого тикета (distinct on),
+-- она побеждает базу, если свежее; тикеты, которых нет в базе, тоже включаем.
+with latest_updates as (
+  select distinct on (guid) *
+  from zammad.tickets_updates
+  order by guid, updated_at desc
+)
+,uniontickets as (
   select t.*
   from zammad.tickets t
-  left join zammad.tickets_updates tu on t.guid = tu.guid
-  where tu.guid is null or tu.updated_at <= t.updated_at
+  left join latest_updates lu on t.guid = lu.guid
+  where lu.guid is null or lu.updated_at <= t.updated_at
 
   union all
 
-  select tu.*
-  from zammad.tickets_updates tu
-  inner join zammad.tickets t on t.guid = tu.guid
-  where tu.updated_at > t.updated_at
+  select lu.*
+  from latest_updates lu
+  inner join zammad.tickets t on t.guid = lu.guid
+  where lu.updated_at > t.updated_at
+
+  union all
+
+  select lu.*
+  from latest_updates lu
+  left join zammad.tickets t on t.guid = lu.guid
+  where t.guid is null
 )
 ,info as (
 	select
