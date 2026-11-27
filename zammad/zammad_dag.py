@@ -15,8 +15,14 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from airflow import DAG
-from airflow.providers.http.operators.http import SimpleHttpOperator
 from airflow.providers.postgres.operators.postgres import PostgresOperator
+
+try:
+    # apache-airflow-providers-http >= 4.0 (в т.ч. для Airflow 3)
+    from airflow.providers.http.operators.http import HttpOperator
+except ImportError:
+    # старые версии провайдера
+    from airflow.providers.http.operators.http import SimpleHttpOperator as HttpOperator
 
 REPORT_SQL = (Path(__file__).parent / "zammad_report.sql").read_text(encoding="utf-8")
 
@@ -41,7 +47,7 @@ with DAG(
     tags=["zammad", "dwh", "reps"],
 ) as dag:
 
-    load_daily_tickets = SimpleHttpOperator(
+    load_daily_tickets = HttpOperator(
         task_id="load_daily_tickets",
         http_conn_id="zammad_service",
         endpoint="api/v1/etl/daily",
