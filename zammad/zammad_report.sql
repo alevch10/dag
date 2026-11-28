@@ -1,34 +1,36 @@
 -- Выгружаем все тикеты.
+-- Идентичность тикета — number: guid нестабилен (Zammad перегенерировал UUID
+-- при миграции, пересечение guid между tickets и tickets_updates = 0).
 -- Из tickets_updates берём только последнюю версию каждого тикета (distinct on),
 -- она побеждает базу, если свежее; тикеты, которых нет в базе, тоже включаем.
 with latest_updates as (
-  select distinct on (guid) *
+  select distinct on (number) *
   from zammad.tickets_updates
-  order by guid, updated_at desc
+  order by number, updated_at desc
 )
 ,uniontickets as (
   select t.*
   from zammad.tickets t
-  left join latest_updates lu on t.guid = lu.guid
-  where lu.guid is null or lu.updated_at <= t.updated_at
+  left join latest_updates lu on t.number = lu.number
+  where lu.number is null or lu.updated_at <= t.updated_at
 
   union all
 
   select lu.*
   from latest_updates lu
-  inner join zammad.tickets t on t.guid = lu.guid
+  inner join zammad.tickets t on t.number = lu.number
   where lu.updated_at > t.updated_at
 
   union all
 
   select lu.*
   from latest_updates lu
-  left join zammad.tickets t on t.guid = lu.guid
-  where t.guid is null
+  left join zammad.tickets t on t.number = lu.number
+  where t.number is null
 )
 ,info as (
 	select
-		guid
+		number
 		,owner_id::text
 		,created_at
 		,first_response_at
@@ -52,7 +54,7 @@ with latest_updates as (
 			else 0
 		end as closed_without_work
 	from uniontickets
-	order by guid
+	order by number
 )
 ,daily as (
 select
@@ -61,11 +63,11 @@ select
 	,owner_id
 	,sum(AFRT)/sum(case when AFRT is not null then 1 else 0 end) as AFRT -- среднее время ответа
 	,sum(ART)/sum(case when ART is not null then 1 else 0 end) as ART -- среднее время закрытия заявки
-	,count(distinct guid) as tickets_count--кол-во обращений
+	,count(distinct number) as tickets_count--кол-во обращений
 	,sum(is_closed) as close_count -- кол-во закрытых обращений
-	,sum(is_closed)::decimal/count(distinct guid) as CR -- close rate. Доля закрытых обращений
+	,sum(is_closed)::decimal/count(distinct number) as CR -- close rate. Доля закрытых обращений
 	,sum(case when is_answered = 0 then 1 else 0 end) as non_answered_ticket_count -- кол-во неотвеченных обращений
-	,round((sum(case when is_answered = 0 then 1 else 0 end)::decimal/count(distinct guid)), 2) as NA_rate -- доля неотвеченных обращений
+	,round((sum(case when is_answered = 0 then 1 else 0 end)::decimal/count(distinct number)), 2) as NA_rate -- доля неотвеченных обращений
 	,sum(case when closed_without_work = 1 then 1 else 0 end) as closed_without_work_count -- кол-во тикетов, закрытых без обращения
 from info
 group by created_mnth, created_dt, owner_id
@@ -77,11 +79,11 @@ select
 	,owner_id
 	,sum(AFRT)/sum(case when AFRT is not null then 1 else 0 end) as AFRT -- среднее время ответа
 	,sum(ART)/sum(case when ART is not null then 1 else 0 end) as ART -- среднее время закрытия заявки
-	,count(distinct guid) as tickets_count --кол-во обращений
+	,count(distinct number) as tickets_count --кол-во обращений
 	,sum(is_closed) as close_count -- кол-во закрытых обращений
-	,sum(is_closed)::decimal/count(distinct guid) as CR -- close rate. Доля закрытых обращений
+	,sum(is_closed)::decimal/count(distinct number) as CR -- close rate. Доля закрытых обращений
 	,sum(case when is_answered = 0 then 1 else 0 end) as non_answered_ticket_count -- кол-во неотвеченных обращений
-	,round((sum(case when is_answered = 0 then 1 else 0 end)::decimal/count(distinct guid)), 2) as NA_rate -- доля неотвеченных обращений
+	,round((sum(case when is_answered = 0 then 1 else 0 end)::decimal/count(distinct number)), 2) as NA_rate -- доля неотвеченных обращений
 	,sum(case when closed_without_work = 1 then 1 else 0 end) as closed_without_work_count -- кол-во тикетов, закрытых без обращения
 from info
 group by created_mnth, owner_id
@@ -94,11 +96,11 @@ order by created_mnth, owner_id
 		,'total' as owner_id
 		,sum(AFRT)/sum(case when AFRT is not null then 1 else 0 end) as AFRT -- среднее время ответа
 		,sum(ART)/sum(case when ART is not null then 1 else 0 end) as ART -- среднее время закрытия заявки
-		,count(distinct guid) as tickets_count--кол-во обращений
+		,count(distinct number) as tickets_count--кол-во обращений
 		,sum(is_closed) as close_count -- кол-во закрытых обращений
-		,sum(is_closed)::decimal/count(distinct guid) as CR -- close rate. Доля закрытых обращений
+		,sum(is_closed)::decimal/count(distinct number) as CR -- close rate. Доля закрытых обращений
 		,sum(case when is_answered = 0 then 1 else 0 end) as non_answered_ticket_count -- кол-во неотвеченных обращений
-		,round((sum(case when is_answered = 0 then 1 else 0 end)::decimal/count(distinct guid)), 2) as NA_rate -- доля неотвеченных обращений
+		,round((sum(case when is_answered = 0 then 1 else 0 end)::decimal/count(distinct number)), 2) as NA_rate -- доля неотвеченных обращений
 		,sum(case when closed_without_work = 1 then 1 else 0 end) as closed_without_work_count -- кол-во тикетов, закрытых без обращения
 	from info
 	group by created_mnth, created_dt
@@ -110,11 +112,11 @@ order by created_mnth, owner_id
 		,'total' as owner_id
 		,sum(AFRT)/sum(case when AFRT is not null then 1 else 0 end) as AFRT -- среднее время ответа
 		,sum(ART)/sum(case when ART is not null then 1 else 0 end) as ART -- среднее время закрытия заявки
-		,count(distinct guid) as tickets_count--кол-во обращений
+		,count(distinct number) as tickets_count--кол-во обращений
 		,sum(is_closed) as close_count -- кол-во закрытых обращений
-		,sum(is_closed)::decimal/count(distinct guid) as CR -- close rate. Доля закрытых обращений
+		,sum(is_closed)::decimal/count(distinct number) as CR -- close rate. Доля закрытых обращений
 		,sum(case when is_answered = 0 then 1 else 0 end) as non_answered_ticket_count -- кол-во неотвеченных обращений
-		,round((sum(case when is_answered = 0 then 1 else 0 end)::decimal/count(distinct guid)), 2) as NA_rate -- доля неотвеченных обращений
+		,round((sum(case when is_answered = 0 then 1 else 0 end)::decimal/count(distinct number)), 2) as NA_rate -- доля неотвеченных обращений
 		,sum(case when closed_without_work = 1 then 1 else 0 end) as closed_without_work_count -- кол-во тикетов, закрытых без обращения
 	from info
 	group by created_mnth
