@@ -69,6 +69,10 @@ select
 	,sum(case when is_answered = 0 then 1 else 0 end) as non_answered_ticket_count -- кол-во неотвеченных обращений
 	,round((sum(case when is_answered = 0 then 1 else 0 end)::decimal/count(distinct number)), 2) as NA_rate -- доля неотвеченных обращений
 	,sum(case when closed_without_work = 1 then 1 else 0 end) as closed_without_work_count -- кол-во тикетов, закрытых без обращения
+,percentile_cont(0.5) within group (order by AFRT) as AFRT_p50
+,percentile_cont(0.9) within group (order by AFRT) as AFRT_p90
+,percentile_cont(0.5) within group (order by ART) as ART_p50
+,percentile_cont(0.9) within group (order by ART) as ART_p90
 from info
 group by created_mnth, created_dt, owner_id
 order by created_mnth, created_dt, owner_id
@@ -85,6 +89,10 @@ select
 	,sum(case when is_answered = 0 then 1 else 0 end) as non_answered_ticket_count -- кол-во неотвеченных обращений
 	,round((sum(case when is_answered = 0 then 1 else 0 end)::decimal/count(distinct number)), 2) as NA_rate -- доля неотвеченных обращений
 	,sum(case when closed_without_work = 1 then 1 else 0 end) as closed_without_work_count -- кол-во тикетов, закрытых без обращения
+,percentile_cont(0.5) within group (order by AFRT) as AFRT_p50
+,percentile_cont(0.9) within group (order by AFRT) as AFRT_p90
+,percentile_cont(0.5) within group (order by ART) as ART_p50
+,percentile_cont(0.9) within group (order by ART) as ART_p90
 from info
 group by created_mnth, owner_id
 order by created_mnth, owner_id
@@ -102,6 +110,10 @@ order by created_mnth, owner_id
 		,sum(case when is_answered = 0 then 1 else 0 end) as non_answered_ticket_count -- кол-во неотвеченных обращений
 		,round((sum(case when is_answered = 0 then 1 else 0 end)::decimal/count(distinct number)), 2) as NA_rate -- доля неотвеченных обращений
 		,sum(case when closed_without_work = 1 then 1 else 0 end) as closed_without_work_count -- кол-во тикетов, закрытых без обращения
+,percentile_cont(0.5) within group (order by AFRT) as AFRT_p50
+,percentile_cont(0.9) within group (order by AFRT) as AFRT_p90
+,percentile_cont(0.5) within group (order by ART) as ART_p50
+,percentile_cont(0.9) within group (order by ART) as ART_p90
 	from info
 	group by created_mnth, created_dt
 	order by created_mnth, created_dt
@@ -118,6 +130,10 @@ order by created_mnth, owner_id
 		,sum(case when is_answered = 0 then 1 else 0 end) as non_answered_ticket_count -- кол-во неотвеченных обращений
 		,round((sum(case when is_answered = 0 then 1 else 0 end)::decimal/count(distinct number)), 2) as NA_rate -- доля неотвеченных обращений
 		,sum(case when closed_without_work = 1 then 1 else 0 end) as closed_without_work_count -- кол-во тикетов, закрытых без обращения
+,percentile_cont(0.5) within group (order by AFRT) as AFRT_p50
+,percentile_cont(0.9) within group (order by AFRT) as AFRT_p90
+,percentile_cont(0.5) within group (order by ART) as ART_p50
+,percentile_cont(0.9) within group (order by ART) as ART_p90
 	from info
 	group by created_mnth
 	order by created_mnth
@@ -144,7 +160,15 @@ from
 			,d.NA_rate as daily_NA_rate
 			,m.NA_rate as monthly_NA_rate
 			,d.closed_without_work_count as daily_closed_without_work_count
+,d.AFRT_p50 as daily_AFRT_p50
+,d.AFRT_p90 as daily_AFRT_p90
+,d.ART_p50 as daily_ART_p50
+,d.ART_p90 as daily_ART_p90
 			,m.closed_without_work_count as monthly_closed_without_work_count
+,m.AFRT_p50 as monthly_AFRT_p50
+,m.AFRT_p90 as monthly_AFRT_p90
+,m.ART_p50 as monthly_ART_p50
+,m.ART_p90 as monthly_ART_p90
 		from
 			daily d
 			inner join monthly m
@@ -170,7 +194,15 @@ from
 			,d.NA_rate as daily_NA_rate
 			,m.NA_rate as monthly_NA_rate
 			,d.closed_without_work_count as daily_closed_without_work_count
+,d.AFRT_p50 as daily_AFRT_p50
+,d.AFRT_p90 as daily_AFRT_p90
+,d.ART_p50 as daily_ART_p50
+,d.ART_p90 as daily_ART_p90
 			,m.closed_without_work_count as monthly_closed_without_work_count
+,m.AFRT_p50 as monthly_AFRT_p50
+,m.AFRT_p90 as monthly_AFRT_p90
+,m.ART_p50 as monthly_ART_p50
+,m.ART_p90 as monthly_ART_p90
 		from
 			total_daily_without_groupby d
 			inner join total_monthly_without_groupby m
