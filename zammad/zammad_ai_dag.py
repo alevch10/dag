@@ -42,7 +42,13 @@ def _api(path, payload=None, timeout=120):
     import requests
 
     url = _var("dwh_helper_url", "http://localhost:8000").rstrip("/")
-    token = Variable.get("ZAMMADAI_SERVICE_TOKEN")
+    token = _var("BEARER", "").strip()
+    token = re.sub(r"^Bearer\s+", "", token, flags=re.IGNORECASE).strip()
+    if not token or not token.isascii() or any(ch.isspace() for ch in token):
+        raise ValueError(
+            "Проверьте BEARER в Airflow, нужен один токен для dwh-helper"
+        )
+
     response = requests.request(
         "GET" if payload is None else "POST",
         url + path,
@@ -50,6 +56,15 @@ def _api(path, payload=None, timeout=120):
         json=payload,
         timeout=(10, timeout),
     )
+    if response.status_code == 401:
+        raise RuntimeError(
+            "HTTP 401. Проверьте срок действия токена Яндекс ID в Airflow Variable BEARER "
+            "и адрес dwh_helper_url."
+        )
+    if response.status_code == 403:
+        raise RuntimeError(
+            "HTTP 403. Проверьте права записи пользователя BEARER в AUTH_WRITE_ACCESS."
+        )
     response.raise_for_status()
     return response.json()
 
